@@ -75,30 +75,32 @@ class ApiExternaController extends Controller
     }
 
     public function obtenerPlaylists()
-    {   
-        $apiKey = env('RAPIDAPI_KEY');
+    {
+        $items = [];
 
-        if (!$apiKey) {
-            abort(500, 'Error: No se encontró la clave RAPIDAPI_KEY en el archivo .env');
+        try {
+            $response = Http::timeout(8)->get('https://api.deezer.com/chart/0/playlists', ['limit' => 5]);
+            if ($response->successful()) {
+                foreach ($response->json()['data'] ?? [] as $p) {
+                    $items[] = ['data' => [
+                        'name'        => $p['title'] ?? '',
+                        'description' => ($p['nb_tracks'] ?? 0) . ' canciones',
+                        'images'      => ['items' => [[
+                            'sources' => [['url' => $p['picture_medium'] ?? $p['picture'] ?? null]],
+                        ]]],
+                        'uri'         => $p['link'] ?? null,
+                        'shareUrl'    => $p['link'] ?? null,
+                    ]];
+                }
+            }
+        } catch (\Throwable $e) {
+            // Si Deezer falla, mostramos la página igualmente sin playlists
         }
 
-        // Petición a la API
-        $response = Http::withHeaders([
-            'x-rapidapi-host' => 'spotify23.p.rapidapi.com',
-            'x-rapidapi-key' => $apiKey
-        ])->get('https://spotify23.p.rapidapi.com/search/?q=top%2050%20&type=playlists&offset=0&limit=5&numberOfTopResults=5');
-
-        // Verificar si la API respondió correctamente
-        if ($response->failed()) {
-            return back()->withErrors(['api_error' => 'Error al obtener datos de la API']);
-        }
-
-        // Obtener los datos de la API
-        $top = $response->json();
+        $top = ['playlists' => ['items' => $items]];
 
         $listas = ListaReproduccion::all();
-        // Enviar los datos a la vista
-        return view('inicio', compact('top','listas'));
+        return view('inicio', compact('top', 'listas'));
     }
 
 

@@ -1,33 +1,25 @@
 # Lyriq · Backend Laravel + Frontend Angular
 
-Este proyecto contiene dos partes:
-
 ```
 proyecto-final/
-├── Lyriq/            ← Backend Laravel 10 (API REST + tu app monolítica original)
-└── lyriq-frontend/   ← Frontend Angular 17 standalone
+├── servidor/            ← Backend Laravel 10 (API REST + tu app monolítica original)
+└── cliente/   ← Frontend Angular 17 standalone
 ```
-
-El backend mantiene **íntegro** todo lo que ya tenías (rutas web, vistas Blade, controladores, etc.) y le hemos añadido en paralelo una **API REST bajo `/api`** que Angular consume.
 
 ---
 
-## 🚀 Arranque rápido
-
-Necesitas **dos terminales** corriendo a la vez: una para Laravel, otra para Angular.
-
-### Terminal 1 — Backend Laravel
+### Arrancar Servidor
 
 ```bash
-cd Lyriq
+cd servidor
 
-# 1. Instalar dependencias PHP
+# 1. Instalar dependencias
 composer install
 
-# 2. Instalar dependencias JS (para Vite, solo si vas a usar las vistas Blade)
+# 2. Instalar dependencias JS (para Vite)
 npm install
 
-# 3. Copiar .env si no existe
+# 3. Copiar .env en caso de no aparecer
 cp .env.example .env
 php artisan key:generate
 
@@ -35,11 +27,11 @@ php artisan key:generate
 # DB_CONNECTION=mysql
 # DB_DATABASE=lyriq
 # DB_USERNAME=root
-# DB_PASSWORD=
+# DB_PASSWORD=abc123..
 
-# 5. Migrar y (opcional) poblar la base de datos
+# 5. Migrar (no hace falta porque dentro de la aplicación puedes importar canciones desde la api externa)
 php artisan migrate
-# php artisan db:seed   # si tienes seeders
+# php artisan db:seed
 
 # 6. Arrancar el servidor
 php artisan serve
@@ -47,10 +39,10 @@ php artisan serve
 
 Backend escuchando en **http://localhost:8000**.
 
-### Terminal 2 — Frontend Angular
+### Arrancar cliente
 
 ```bash
-cd lyriq-frontend
+cd cliente
 
 # 1. Instalar dependencias
 npm install
@@ -63,7 +55,7 @@ Frontend escuchando en **http://localhost:4200**.
 
 ---
 
-## ✅ Comprueba que la API funciona
+## Comprobación que la API funciona
 
 ```bash
 # Listar canciones (público)
@@ -80,7 +72,7 @@ El segundo comando devolverá un `token` que Angular usa automáticamente al hac
 
 ---
 
-## 📡 Endpoints de la API
+## Endpoints de la API
 
 ### Públicos
 | Método | Ruta | Descripción |
@@ -114,7 +106,7 @@ El segundo comando devolverá un `token` que Angular usa automáticamente al hac
 
 ---
 
-## 🛠️ Funcionalidades del frontend
+## Funcionalidades del frontend
 
 - Autenticación con token Sanctum (login + registro)
 - CRUD completo de canciones, artistas y géneros
@@ -125,41 +117,14 @@ El segundo comando devolverá un `token` que Angular usa automáticamente al hac
 - Tema oscuro
 - Lazy loading en todas las rutas
 
-> ⚠️ **Sobre el reproductor:** Lyriq no almacena archivos de audio. El reproductor simula la reproducción avanzando una barra con un temporizador. Cuando añadas `url_audio` a las canciones, basta con enchufar un `HTMLAudioElement` en `lyriq-frontend/src/app/core/services/player.service.ts`.
+> Lyriq no almacena archivos de audio. El reproductor simula la reproducción avanzando una barra con un temporizador. Cuando añadas `url_audio` a las canciones, basta con enchufar un `HTMLAudioElement` en `cliente/src/app/core/services/player.service.ts`.
 
----
+--
 
-## 🐛 Problemas frecuentes
+## Búsqueda de música (Deezer)
 
-**CORS bloquea las peticiones**
-Asegúrate de haber arrancado el backend en `http://localhost:8000` y el frontend en `http://localhost:4200`. Tras tocar `config/cors.php`:
-```bash
-php artisan config:clear
-```
+El buscador de música (sección **Spotify** en el frontend y la vista de inicio) usa la **API gratuita de Deezer** — no requiere ninguna clave de API ni cuenta de RapidAPI. Las llamadas se hacen directamente desde el backend a `api.deezer.com`.
 
-**401 al loguearse**
-Verifica que la tabla `personal_access_tokens` exista (la crea `php artisan migrate` con Sanctum ya instalado).
-
-**No aparece nada en las listas**
-La base de datos está vacía. Crea primero un género, luego un artista (necesita género), luego una canción (necesita artista y género). O lanza tus seeders.
-
-**El frontend no encuentra `@angular/...`**
-No ejecutaste `npm install` dentro de `lyriq-frontend/`.
-
----
-
-## 📂 Qué se modificó del Lyriq original
-
-Solo se **añadieron** archivos nuevos y se **reemplazaron** dos archivos que estaban casi vacíos. Nada de lo que tenías deja de funcionar.
-
-**Nuevos:**
-- `Lyriq/app/Http/Controllers/Api/AuthApiController.php`
-- `Lyriq/app/Http/Controllers/Api/CancionesApiController.php`
-- `Lyriq/app/Http/Controllers/Api/ArtistasApiController.php`
-- `Lyriq/app/Http/Controllers/Api/GenerosApiController.php`
-- `Lyriq/app/Http/Controllers/Api/ListasApiController.php`
-- `Lyriq/app/Http/Controllers/Api/PlanesApiController.php`
-
-**Reemplazados:**
-- `Lyriq/routes/api.php` (estaba prácticamente vacío)
-- `Lyriq/config/cors.php` (para permitir `localhost:4200`)
+- `GET /api/spotify/buscar?q=texto` → busca tracks en Deezer
+- La vista de inicio (`/inicio`) muestra playlists del chart de Deezer
+- Los admins pueden importar canciones encontradas a la BD de Lyriq con `POST /api/canciones/importar`

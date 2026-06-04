@@ -40,7 +40,10 @@ class ListasApiController extends Controller
      */
     public function show(ListaReproduccion $lista, Request $request)
     {
-        if ($lista->privacidad === 'privado' && $lista->usuario_id !== optional($request->user())->id) {
+        // auth('sanctum')->user() resolves the Bearer token even on public routes
+        // where the auth:sanctum middleware is not applied
+        $userId = optional(auth('sanctum')->user())->id;
+        if ($lista->privacidad === 'privado' && $lista->usuario_id !== $userId) {
             return response()->json(['message' => 'No autorizado'], 403);
         }
         // Cargamos también genero de cada canción para mostrar más info en el detalle
